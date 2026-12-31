@@ -83,14 +83,13 @@
 <p class="lead">Tell us your brand and what you sell. We compare it with recent Australian filings and email you what we find within one business day.</p>
 <p class="small">We use your email to send your results. Read our <a href="privacy.html">privacy policy</a>.</p>
 </div>
-<form class="f" id="f" action="https://formsubmit.co/markkeeper.au@gmail.com" method="POST">
-<input type="hidden" name="_subject" value="New free brand check"><input type="hidden" name="_template" value="table"><input type="hidden" name="_captcha" value="false"><input type="hidden" name="_next" id="next" disabled>
-<input class="hp" type="text" name="_honey" tabindex="-1" autocomplete="off" aria-label="Leave this empty">
+<form class="f" id="f">
 <label for="brand">Brand name<input id="brand" name="brand" required autocomplete="organization"></label>
 <label for="sells">What do you sell?<select id="sells" name="classes" required><option value="">Choose one</option><option value="25">Clothing, shoes and hats</option><option value="29,30,43">Food, cafes and restaurants</option><option value="32,33">Drinks and alcohol</option><option value="3,44">Beauty, cosmetics and skincare</option><option value="41,44">Health, fitness and wellness</option><option value="9,42">Software, apps and online services</option><option value="35">Retail and online stores</option><option value="41">Education, coaching and events</option><option value="35,45">Professional and business services</option><option value="37">Building and trades</option><option value="35">Something else</option></select></label>
 <label for="email">Email<input id="email" name="email" type="email" required autocomplete="email"></label>
 <label class="tick" for="consent"><input id="consent" name="consent" type="checkbox" value="yes"><span>Also send me occasional emails about MarkKeeper. I can unsubscribe any time.</span></label>
 <button class="btn" type="submit">Check my brand</button>
+<p class="small">This opens an email with your details filled in. Press send and we reply within one business day. If nothing opens, write to markkeeper.au@gmail.com.</p>
 <p id="ok" role="status" hidden></p>
 </form>
 </div></section>
@@ -117,11 +116,13 @@ $('ask').addEventListener('submit',e=>{
   $('check').scrollIntoView();
   $($('brand').value?'sells':'brand').focus({preventScroll:true});
 });
-/* On the live site the form posts to our inbox and returns here. In a preview nothing is sent. */
-const live=/^https?:$/.test(location.protocol)&&!/claude/.test(location.hostname);
-if(live){
-  $('next').value=location.origin+location.pathname+'?sent=1#check';$('next').disabled=false;
-  if(new URLSearchParams(location.search).has('sent'))say('Thanks. Your check is in the queue, and results will reach your inbox within one business day.');
-}else $('f').addEventListener('submit',e=>{e.preventDefault();say('This is a preview, so nothing was sent.')});
+/* No form service: the request goes out as an email from the visitor's own account */
+$('f').addEventListener('submit',e=>{
+  e.preventDefault();
+  const s=$('sells'),b=$('brand').value.trim();
+  const body=['Brand: '+b,'What I sell: '+s.options[s.selectedIndex].text+' (class '+s.value+')','Send results to: '+$('email').value.trim(),'Occasional emails about MarkKeeper: '+($('consent').checked?'yes':'no')].join('\r\n');
+  location.href='mailto:markkeeper.au@gmail.com?subject='+encodeURIComponent('Free brand check: '+b)+'&body='+encodeURIComponent(body);
+  say('Your email app should now be open. Press send there to finish your request.');
+});
 }</script>
 </body></html>
