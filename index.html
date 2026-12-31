@@ -84,12 +84,12 @@
 <p class="small">We use your email to send your results. Read our <a href="privacy.html">privacy policy</a>.</p>
 </div>
 <form class="f" id="f">
+<input class="hp" type="checkbox" id="botcheck" tabindex="-1" autocomplete="off" aria-label="Leave this empty">
 <label for="brand">Brand name<input id="brand" name="brand" required autocomplete="organization"></label>
 <label for="sells">What do you sell?<select id="sells" name="classes" required><option value="">Choose one</option><option value="25">Clothing, shoes and hats</option><option value="29,30,43">Food, cafes and restaurants</option><option value="32,33">Drinks and alcohol</option><option value="3,44">Beauty, cosmetics and skincare</option><option value="41,44">Health, fitness and wellness</option><option value="9,42">Software, apps and online services</option><option value="35">Retail and online stores</option><option value="41">Education, coaching and events</option><option value="35,45">Professional and business services</option><option value="37">Building and trades</option><option value="35">Something else</option></select></label>
 <label for="email">Email<input id="email" name="email" type="email" required autocomplete="email"></label>
 <label class="tick" for="consent"><input id="consent" name="consent" type="checkbox" value="yes"><span>Also send me occasional emails about MarkKeeper. I can unsubscribe any time.</span></label>
 <button class="btn" type="submit">Check my brand</button>
-<p class="small">This opens an email with your details filled in. Press send and we reply within one business day. If nothing opens, write to markkeeper.au@gmail.com.</p>
 <p id="ok" role="status" hidden></p>
 </form>
 </div></section>
@@ -116,13 +116,24 @@ $('ask').addEventListener('submit',e=>{
   $('check').scrollIntoView();
   $($('brand').value?'sells':'brand').focus({preventScroll:true});
 });
-/* No form service: the request goes out as an email from the visitor's own account */
-$('f').addEventListener('submit',e=>{
+/* Web3Forms emails each request to our inbox. The access key is public by design.
+   If the service fails, the request opens as an email from the visitor's own account. */
+const KEY='4f9b7ecc-a1f7-4f8c-a3bd-c0222f58d88c';
+$('f').addEventListener('submit',async e=>{
   e.preventDefault();
-  const s=$('sells'),b=$('brand').value.trim();
-  const body=['Brand: '+b,'What I sell: '+s.options[s.selectedIndex].text+' (class '+s.value+')','Send results to: '+$('email').value.trim(),'Occasional emails about MarkKeeper: '+($('consent').checked?'yes':'no')].join('\r\n');
-  location.href='mailto:markkeeper.au@gmail.com?subject='+encodeURIComponent('Free brand check: '+b)+'&body='+encodeURIComponent(body);
-  say('Your email app should now be open. Press send there to finish your request.');
+  const s=$('sells'),btn=$('f').querySelector('button');
+  const d={'Brand':$('brand').value.trim(),'What they sell':s.options[s.selectedIndex].text,'Classes':s.value,'Email':$('email').value.trim(),'Occasional emails':$('consent').checked?'yes':'no'};
+  const subject='Free brand check: '+d.Brand;
+  btn.disabled=true;btn.textContent='Sending';
+  let sent=false;
+  try{
+    const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({access_key:KEY,subject,from_name:'MarkKeeper website',replyto:d.Email,botcheck:$('botcheck').checked,...d}),signal:AbortSignal.timeout(15000)});
+    sent=r.ok&&(await r.json()).success===true;
+  }catch{}
+  btn.disabled=false;btn.textContent='Check my brand';
+  if(sent){$('f').reset();say('Thanks. We have your request, and results will reach your inbox within one business day.');return}
+  say('We could not send that from here. An email with your details should now be open, so press send there. If nothing opened, write to markkeeper.au@gmail.com.');
+  location.href='mailto:markkeeper.au@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(Object.entries(d).map(([k,v])=>k+': '+v).join('\r\n'));
 });
 }</script>
 </body></html>
